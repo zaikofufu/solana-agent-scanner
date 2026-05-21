@@ -1,0 +1,22 @@
+[package]
+name = "solana-agent-scanner"
+version = "0.1.0"
+edition = "2021"
+description = "Autonomous AI agent for scanning Solana programs for security vulnerabilities"
+license = "MIT"
+repository = "https://github.com/zaikofufu/solana-agent-scanner"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.11", features = ["json"] }
+clap = { version = "4", features = ["derive"] }
+regex = "1"
+anyhow = "1"
+thiserror = "1"
+colored = "2"
+chrono = { version = "0.4", features = ["serde"] }
+solana-sdk = "1.18"
+solana-client = "1.18"
+anchor-lang = "0.29"
