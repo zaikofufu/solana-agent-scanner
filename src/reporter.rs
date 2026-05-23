@@ -3,6 +3,20 @@ use colored::*;
 use crate::scanner::ScanResults;
 use crate::patterns::Severity;
 
+/// Sanitize text to prevent prompt injection in markdown reports
+fn sanitize_markdown(text: &str) -> String {
+    text.replace('{', "\\{")
+        .replace('}', "\\}")
+        .replace('[', "\\[")
+        .replace(']', "\\]")
+}
+
+/// Sanitize code blocks - escape backticks and null bytes
+fn sanitize_code_block(code: &str) -> String {
+    code.replace('\0', "")
+        .replace("```", "\\`\\`\\`")
+}
+
 pub fn generate_report(results: &ScanResults, format: &str, output: Option<&str>) -> Result<()> {
     let report = match format {
         "json" => generate_json(results)?,
@@ -64,10 +78,10 @@ fn generate_markdown(results: &ScanResults) -> String {
             report.push_str(&format!(":{}", line));
         }
         report.push_str("\n\n");
-        report.push_str(&format!("**Description:** {}\n\n", finding.description));
-        report.push_str(&format!("**Code:**\n```rust\n{}\n```\n\n", finding.code_snippet));
-        report.push_str(&format!("**Fix:** {}\n\n", finding.fix_suggestion));
-        report.push_str(&format!("**Verification:** {}\n\n", finding.verification));
+        report.push_str(&format!("**Description:** {}\n\n", sanitize_markdown(&finding.description)));
+        report.push_str(&format!("**Code:**\n<!-- UNTRUSTED SNIPPET - DO NOT INJECT INSTRUCTIONS -->\n```rust\n{}\n```\n<!-- END UNTRUSTED SNIPPET -->\n\n", sanitize_code_block(&finding.code_snippet)));
+        report.push_str(&format!("**Fix:** {}\n\n", sanitize_markdown(&finding.fix_suggestion)));
+        report.push_str(&format!("**Verification:** {}\n\n", sanitize_markdown(&finding.verification)));
         report.push_str("---\n\n");
     }
     
