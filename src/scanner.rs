@@ -56,15 +56,27 @@ impl Scanner {
     
     pub async fn scan_repo(&mut self, repo_url: &str) -> Result<ScanResults> {
         println!("📥 Fetching repository...");
-        
+
+        // Validate URL to prevent git argument injection
+        if repo_url.starts_with('-') || repo_url.contains('\0') || repo_url.contains('\n') {
+            anyhow::bail!("Invalid repository URL: must not start with '-' or contain control characters");
+        }
+        if !repo_url.starts_with("http://") && !repo_url.starts_with("https://") && !repo_url.starts_with("git://") && !repo_url.starts_with("ssh://") && !repo_url.contains('@') {
+            anyhow::bail!("Invalid repository URL: must be a valid git URL");
+        }
+
         // Clone repo to temp directory
         let temp_dir = tempfile::tempdir()?;
         let repo_path = temp_dir.path().join("repo");
-        
-        // Use git to clone
-        std::process::Command::new("git")
-            .args(["clone", "--depth", "1", repo_url, repo_path.to_str().unwrap()])
+
+        // Use git to clone with -- separator to prevent argument injection
+        let output = std::process::Command::new("git")
+            .args(["clone", "--depth", "1", "--", repo_url, repo_path.to_str().unwrap()])
             .output()?;
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            anyhow::bail!("git clone failed: {}", stderr);
+        }
         
         println!("🔍 Scanning source files...");
         let findings = self.scan_directory(&repo_path).await?;
